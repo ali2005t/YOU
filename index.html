@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>في حاجة مهمة...</title>
+    
+    <!-- إدراج مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- إدراج خطوط Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0a0a0c;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        
+        ::selection {
+            background-color: rgba(225, 29, 72, 0.3);
+        }
+
+        .glass-btn { 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(255, 255, 255, 0.08); 
+            backdrop-filter: blur(10px); 
+        }
+        .glass-btn:hover { 
+            background: rgba(255, 255, 255, 0.08); 
+            border-color: rgba(225, 29, 72, 0.3); 
+            box-shadow: 0 0 20px rgba(225, 29, 72, 0.15); 
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+        .animate-fall { 
+            animation: fall linear forwards; 
+        }
+
+        /* تنسيق لتأثيرات الانتقال الناعمة */
+        #main-content {
+            transition: opacity 600ms ease-in-out, transform 600ms ease-in-out;
+        }
+        .fade-out {
+            opacity: 0;
+            transform: translateY(15px);
+            pointer-events: none;
+        }
+        .fade-in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen relative flex flex-col selection:bg-rose-500/30">
+
+    <!-- Faint Romantic Background Image with Parallax -->
+    <div id="bg-image" class="fixed inset-0 bg-[url('https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center opacity-[0.04] pointer-events-none mix-blend-screen transition-transform duration-300 ease-out" style="transform: scale(1.05);"></div>
+
+    <!-- Ambient Background Glows with Parallax -->
+    <div id="glow-1" class="fixed top-[-20%] right-[-10%] w-[500px] h-[500px] bg-rose-600/10 rounded-full blur-[120px] pointer-events-none transition-transform duration-300 ease-out"></div>
+    <div id="glow-2" class="fixed bottom-[-20%] left-[-10%] w-[500px] h-[500px] bg-amber-600/10 rounded-full blur-[100px] pointer-events-none transition-transform duration-300 ease-out"></div>
+
+    <!-- Background Audio -->
+    <audio id="bg-audio" src="https://upload.wikimedia.org/wikipedia/commons/4/4b/Piano_sonata_no._14_in_C-sharp_minor_%22Moonlight%22%2C_Op._27_No._2_-_I._Adagio_sostenuto.ogg" loop></audio>
+
+    <!-- Header controls -->
+    <div class="fixed top-6 left-6 z-50">
+        <button id="audio-toggle" onclick="toggleAudio()" class="p-3 rounded-full glass-btn text-white/50 hover:text-white/90 transition-all duration-300" aria-label="Toggle Audio">
+            <!-- أيقونة الصوت مقفول كبداية -->
+            <svg id="icon-volume-x" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="1" x2="1" y2="23"></line>
+            </svg>
+            <svg id="icon-volume-2" class="hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Progress Bar (Only show during questions) -->
+    <div id="progress-container" class="fixed top-8 left-0 right-0 flex justify-center gap-2 z-40 hidden">
+        <div id="prog-1" class="h-1 rounded-full transition-all duration-700 w-4 bg-white/10"></div>
+        <div id="prog-2" class="h-1 rounded-full transition-all duration-700 w-4 bg-white/10"></div>
+        <div id="prog-3" class="h-1 rounded-full transition-all duration-700 w-4 bg-white/10"></div>
+        <div id="prog-4" class="h-1 rounded-full transition-all duration-700 w-4 bg-white/10"></div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center p-6 w-full max-w-2xl mx-auto relative z-10 min-h-screen">
+        <div id="main-content" class="w-full fade-in">
+            <!-- سيتم حقن المحتوى هنا بواسطة الجافاسكربت -->
+        </div>
+    </main>
+
+    <!-- Falling Hearts Container -->
+    <div id="hearts-container"></div>
+
+    <script>
+        // --- State Variables ---
+        let step = 0;
+        let isPlaying = false;
+        let finalChoice = null;
+        let returnStep = 0;
+        let isTypingComplete = false;
+        let typewriterTimer = null;
+        
+        // --- User Data ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const userName = urlParams.get('name') || 'بيبو';
+        
+        const optionsDate = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: true };
+        const timestamp = new Intl.DateTimeFormat('ar-EG', optionsDate).format(new Date());
+
+        // --- DOM Elements ---
+        const mainContent = document.getElementById('main-content');
+        const bgAudio = document.getElementById('bg-audio');
+        const iconVolumeX = document.getElementById('icon-volume-x');
+        const iconVolume2 = document.getElementById('icon-volume-2');
+        const progressContainer = document.getElementById('progress-container');
+
+        // --- Questions Data ---
+        const questions = [
+            { text: "في سر محتاج أقوله ليكي… ينفع؟", options: [{ label: "ينفع", isNegative: false }, { label: "لا", isNegative: true }] },
+            { text: "بس عمرك ما هتزعلي؟", options: [{ label: "لا مش هزعل", isNegative: false }, { label: "لا هزعل", isNegative: true }] },
+            { text: "متأكدة؟", options: [{ label: "متأكدة", isNegative: false }, { label: "مش أوي", isNegative: true }] },
+            { text: "طب أوعديني… مهما سمعتي أو قريتي، مش هخسرك؟", options: [{ label: "أوعدك", isNegative: false }, { label: "مش عارفة", isNegative: true }] }
+        ];
+
+        // --- Parallax Effect ---
+        window.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 30;
+            const y = (e.clientY / window.innerHeight - 0.5) * 30;
+            
+            document.getElementById('bg-image').style.transform = `scale(1.05) translate(${x}px, ${y}px)`;
+            document.getElementById('glow-1').style.transform = `translate(${x * -1.5}px, ${y * -1.5}px)`;
+            document.getElementById('glow-2').style.transform = `translate(${x * 2}px, ${y * 2}px)`;
+        });
+
+        // --- Audio Controls ---
+        function toggleAudio() {
+            if (isPlaying) {
+                bgAudio.pause();
+            } else {
+                bgAudio.play().catch(e => console.log("Audio play blocked by browser", e));
+            }
+            isPlaying = !isPlaying;
+            updateAudioIcons();
+        }
+
+        function updateAudioIcons() {
+            if (isPlaying) {
+                iconVolumeX.classList.add('hidden');
+                iconVolume2.classList.remove('hidden');
+            } else {
+                iconVolumeX.classList.remove('hidden');
+                iconVolume2.classList.add('hidden');
+            }
+        }
+
+        function handleFirstInteraction() {
+            if (!isPlaying) {
+                bgAudio.volume = 0.3;
+                bgAudio.play().then(() => {
+                    isPlaying = true;
+                    updateAudioIcons();
+                }).catch(() => console.log("Autoplay blocked"));
+            }
+            goToStep(1);
+        }
+
+        // --- Logic Handlers ---
+        function handleAnswer(isNegative) {
+            const nextStep = step < 4 ? step + 1 : 5;
+            if (isNegative) {
+                returnStep = nextStep;
+                goToStep(99); 
+            } else {
+                goToStep(nextStep);
+            }
+        }
+
+        function handleFinalChoice(choice) {
+            finalChoice = choice;
+            goToStep(9);
+            
+            const message = `أنا قريت كلامك، وقراري هو: ${choice}`;
+            const whatsappUrl = `https://wa.me/201157890169?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        // --- Navigation ---
+        function goToStep(nextStepIndex) {
+            mainContent.classList.remove('fade-in');
+            mainContent.classList.add('fade-out');
+            
+            // تنظيف أي مؤقت شغال (زي تأثير الكتابة)
+            if(typewriterTimer) clearInterval(typewriterTimer);
+            
+            setTimeout(() => {
+                step = nextStepIndex;
+                renderStep();
+                updateProgressBar();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                mainContent.classList.remove('fade-out');
+                mainContent.classList.add('fade-in');
+            }, 600);
+        }
+
+        function updateProgressBar() {
+            if (step > 0 && step <= 4) {
+                progressContainer.classList.remove('hidden');
+                for (let i = 1; i <= 4; i++) {
+                    const progEl = document.getElementById(`prog-${i}`);
+                    if (step >= i) {
+                        progEl.className = 'h-1 rounded-full transition-all duration-700 w-8 bg-rose-500/80 shadow-[0_0_10px_rgba(225,29,72,0.5)]';
+                    } else {
+                        progEl.className = 'h-1 rounded-full transition-all duration-700 w-4 bg-white/10';
+                    }
+                }
+            } else {
+                progressContainer.classList.add('hidden');
+            }
+        }
+
+        // --- Falling Hearts Effect ---
+        function triggerFallingHearts() {
+            const container = document.getElementById('hearts-container');
+            container.innerHTML = ''; // تفريغ القديم
+            
+            for(let i=0; i<30; i++) {
+                const heart = document.createElement('div');
+                heart.innerHTML = '❤️';
+                heart.className = 'absolute top-[-10%] text-rose-500 animate-fall opacity-80';
+                
+                const left = `${Math.random() * 100}%`;
+                const animDuration = `${Math.random() * 3 + 2}s`;
+                const animDelay = `${Math.random() * 2}s`;
+                const fontSize = `${Math.random() * 10 + 10}px`;
+                
+                heart.style.left = left;
+                heart.style.animationDuration = animDuration;
+                heart.style.animationDelay = animDelay;
+                heart.style.fontSize = fontSize;
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'fixed inset-0 pointer-events-none z-50 overflow-hidden';
+                wrapper.appendChild(heart);
+                container.appendChild(wrapper);
+            }
+        }
+
+        // --- Render UI ---
+        function getHeartSVG() {
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block text-rose-500/80 animate-pulse"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+        }
+
+        function renderStep() {
+            let html = '';
+            
+            if (step === 0) {
+                html = `
+                    <div class="text-center space-y-10">
+                        <h1 class="text-3xl md:text-4xl font-light text-white/90 leading-relaxed tracking-wide">
+                            في حاجة مهمة <br /> <span class="font-semibold text-white mt-2 inline-block">محتاج أقولها…</span>
+                        </h1>
+                        <button onclick="handleFirstInteraction()" class="mt-8 px-10 py-4 rounded-2xl glass-btn text-lg tracking-wide hover:scale-105 active:scale-95 transition-all duration-300 shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_25px_rgba(225,29,72,0.2)]">
+                            كمّلي
+                        </button>
+                    </div>
+                `;
+            } 
+            else if (step >= 1 && step <= 4) {
+                const q = questions[step - 1];
+                let buttonsHtml = '';
+                q.options.forEach(opt => {
+                    buttonsHtml += `<button onclick="handleAnswer(${opt.isNegative})" class="w-full sm:w-auto min-w-[140px] px-8 py-4 rounded-2xl glass-btn text-lg hover:scale-105 active:scale-95 transition-all duration-300">${opt.label}</button>`;
+                });
+                
+                html = `
+                    <div class="text-center space-y-12 w-full">
+                        <h2 class="text-2xl md:text-3xl font-medium text-white/90 leading-relaxed">${q.text}</h2>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto">
+                            ${buttonsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+            else if (step === 5) {
+                html = `
+                    <div class="text-center space-y-10 w-full max-w-lg mx-auto">
+                        <h2 class="text-2xl md:text-3xl font-light text-white/90 leading-relaxed">
+                            عارفة... فيه تفاصيل صغيرة فيكي دايماً باخد بالي منها.
+                            <br/><br/>
+                            <span class="text-rose-200/90 text-xl md:text-2xl">طريقتك، هدوئك، وحتى أبسط الحاجات اللي بتعمليها بتلفتني جداً.</span>
+                            <br/><br/>
+                            تفاصيل يمكن إنتي متخديش بالك منها، بس أنا مش بشوف غيرها.
+                        </h2>
+                        <button onclick="goToStep(6)" class="mt-8 px-8 py-4 rounded-2xl glass-btn text-lg hover:scale-105 active:scale-95 transition-all duration-300 shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_25px_rgba(225,29,72,0.2)]">
+                            عايز تقولي إيه؟
+                        </button>
+                    </div>
+                `;
+            }
+            else if (step === 6) {
+                html = `
+                    <div class="text-center">
+                        <h2 class="text-3xl md:text-4xl font-light text-white/90 animate-pulse">
+                            طيب… <br /><span class="text-rose-200/80 mt-4 inline-block font-medium">خليني أكون صريح معاكي</span>
+                        </h2>
+                        <button onclick="goToStep(7)" class="mt-12 px-8 py-3 rounded-full glass-btn text-sm text-white/60 hover:text-white/90 transition-all duration-300">
+                            إقرأي بصمت
+                        </button>
+                    </div>
+                `;
+            }
+            else if (step === 7) {
+                html = `
+                    <div class="w-full max-w-lg mx-auto bg-white/[0.02] border border-white/[0.05] p-8 md:p-10 rounded-3xl backdrop-blur-md shadow-2xl shadow-black/50">
+                        <div id="typewriter-content" class="space-y-6 text-lg md:text-xl text-slate-300/90 leading-loose font-light min-h-[450px]">
+                            <!-- سيتم رسم النصوص هنا -->
+                        </div>
+                        <div id="reply-button-container" class="mt-10 flex justify-center transition-all duration-1000 opacity-0 translate-y-4 pointer-events-none">
+                            <button onclick="goToStep(8)" class="px-8 py-3 rounded-xl bg-rose-600/20 text-rose-100 hover:bg-rose-600/30 transition-all duration-300 border border-rose-500/20">
+                                الرد
+                            </button>
+                        </div>
+                    </div>
+                `;
+                // استدعاء دالة الكتابة بعد التحديث
+                setTimeout(startTypewriterEffect, 50);
+            }
+            else if (step === 8) {
+                html = `
+                    <div class="text-center space-y-10 w-full max-w-md mx-auto">
+                        <h2 class="text-2xl font-light text-white/80">لو حابة تردي…</h2>
+                        <div class="flex flex-col gap-4">
+                            <button onclick="handleFinalChoice('نتكلم')" class="w-full px-6 py-4 rounded-2xl glass-btn text-lg hover:bg-white/10 transition-all duration-300">نتكلم</button>
+                            <button onclick="handleFinalChoice('نفضل زي ما إحنا')" class="w-full px-6 py-4 rounded-2xl glass-btn text-lg hover:bg-white/10 transition-all duration-300">نفضل زي ما إحنا</button>
+                            <button onclick="handleFinalChoice('محتاجة وقت')" class="w-full px-6 py-4 rounded-2xl glass-btn text-lg hover:bg-white/10 transition-all duration-300">محتاجة وقت</button>
+                        </div>
+                    </div>
+                `;
+            }
+            else if (step === 9) {
+                let conclusionMsg = "";
+                if (finalChoice === 'نتكلم') conclusionMsg = "أنا دايماً موجود ومستنيكي في أي وقت.. شكراً إنك إديتيني فرصة أتكلم.";
+                else if (finalChoice === 'نفضل زي ما إحنا') conclusionMsg = "أنا مقدر ده جداً وبحترم قرارك.. وأوعدك هفضل دايماً جنبك ومفيش حاجة هتتغير.";
+                else conclusionMsg = "خدي وقتك خالص.. أنا مش بضغط عليكي في أي حاجة، ومقدر إن الكلام ممكن يكون مفاجئ.";
+
+                if (finalChoice === 'نتكلم') {
+                    triggerFallingHearts();
+                }
+
+                html = `
+                    <div class="text-center space-y-6 w-full max-w-lg mx-auto relative">
+                        <div class="inline-block p-4 rounded-full bg-white/5 text-rose-400 mb-4 relative z-10">
+                            ${getHeartSVG()}
+                        </div>
+                        <h2 class="text-2xl md:text-3xl font-light text-white/90 leading-relaxed relative z-10">
+                            ${conclusionMsg}
+                        </h2>
+                        <p class="text-slate-400 mt-8 text-sm">مهما كان، إنتي غالية عندي جداً.</p>
+
+                        <div class="mt-12 pt-8 border-t border-white/10 flex flex-col items-center animate-pulse relative z-10">
+                            <p class="text-slate-400 text-sm mb-4">لو الواتساب مفتحش لوحده، دوسي هنا:</p>
+                            <a href="https://wa.me/201157890169?text=${encodeURIComponent('أنا قريت كلامك، وقراري هو: ' + (finalChoice || ''))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition-all border border-[#25D366]/20 font-bold tracking-wider hover:scale-105">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.88-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.463 1.065 2.876 1.213 3.074.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                                <span dir="ltr">0115 789 0169</span>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }
+            else if (step === 99) {
+                html = `
+                    <div class="text-center space-y-10 w-full max-w-lg mx-auto">
+                        <h2 class="text-3xl md:text-4xl font-light text-white/90 leading-relaxed">خلاص انسي الموضوع..</h2>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mt-8">
+                            <button onclick="goToStep(${returnStep})" class="w-full sm:w-auto min-w-[140px] px-8 py-4 rounded-2xl glass-btn text-lg hover:scale-105 active:scale-95 transition-all duration-300">نكمل</button>
+                            <button onclick="goToStep(-1)" class="w-full sm:w-auto min-w-[140px] px-8 py-4 rounded-2xl glass-btn text-lg hover:scale-105 active:scale-95 transition-all duration-300">لا مش نكمل</button>
+                        </div>
+                    </div>
+                `;
+            }
+            else if (step === -1) {
+                html = `
+                    <div class="text-center space-y-6 w-full max-w-lg mx-auto">
+                        <h2 class="text-2xl md:text-3xl font-light text-white/90 leading-relaxed">تمام، اللي يريحك ومفيش أي ضغط عليكي.</h2>
+                        <p class="text-slate-400 mt-4 text-lg">أتمنى تفضلي بخير.</p>
+                    </div>
+                `;
+            }
+
+            mainContent.innerHTML = html;
+        }
+
+        // --- Typewriter Logic ---
+        function startTypewriterEffect() {
+            const lines = [
+                { text: "بصراحة…", className: "" },
+                { text: `أنا مش بعتبرك زي أختي بس${userName ? ` يا ${userName}` : ''}.`, className: "text-white font-medium" },
+                { text: "أنا معجب بيكي جدًا، وعارف إنك أكبر مني، ودي نقطة أكيد هتركزي فيها.", className: "" },
+                { text: "بس بجد… أنا دايمًا بفكر إزاي أخليكي في أمان.", className: "" },
+                { text: "نظراتك مع الناس… كلامك مع الناس… ببقى مركز في كل تفصيلة بتعمليها.", className: "" },
+                { text: "حتى لو مش بشوفك دايمًا… عيني عليكي.", className: "text-rose-300/90 font-medium" },
+                { text: "ودايماً كان نفسي أضمك ليا في أي حاجة بعملها وتبقي جزء من حياتي.", className: "" },
+                { text: "كان نفسي أقولك ده من زمان بس ماكنش عندي فرصة… وكنت خايف من رد فعلك.", className: "" },
+                { text: "وده الموضوع اللي كنت عايز أقولهولك آخر مرة بس ماكنتش واثق أوي ساعتها.", className: "" },
+                { text: "الصراحة… أتمنى بعد ما تقري الكلام ده تجاوبي على الاختيارات اللي جاية ومستني ردك.", className: "pt-6 border-t border-white/10 mt-6 text-base text-slate-400" },
+                { text: "أتمنى بجد ما تزعليش مني ♡", className: "mt-4 text-rose-300/80" },
+                { text: `اتكتبت يوم ${timestamp}`, className: "mt-8 text-xs text-slate-500/50 text-left font-sans" }
+            ];
+
+            const container = document.getElementById('typewriter-content');
+            let currentLine = 0;
+            let charIndex = 0;
+
+            // إنشاء عناصر P فاضية
+            lines.forEach((line, idx) => {
+                const p = document.createElement('p');
+                p.className = line.className;
+                p.id = `tw-line-${idx}`;
+                container.appendChild(p);
+            });
+
+            function typeChar() {
+                if (currentLine >= lines.length) {
+                    // الانتهاء
+                    const replyBtn = document.getElementById('reply-button-container');
+                    if(replyBtn) {
+                        replyBtn.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+                        replyBtn.classList.add('opacity-100', 'translate-y-0');
+                    }
+                    return;
+                }
+
+                const fullText = lines[currentLine].text;
+                const pElement = document.getElementById(`tw-line-${currentLine}`);
+                
+                if (charIndex < fullText.length) {
+                    pElement.innerHTML = fullText.slice(0, charIndex + 1) + '<span class="animate-pulse inline-block ml-1 text-rose-500">|</span>';
+                    charIndex++;
+                    typewriterTimer = setTimeout(typeChar, 40);
+                } else {
+                    pElement.innerHTML = fullText; // شيل المؤشر
+                    currentLine++;
+                    charIndex = 0;
+                    typewriterTimer = setTimeout(typeChar, 500); // انتظار بين السطور
+                }
+            }
+
+            typeChar();
+        }
+
+        // Initialize First Step
+        renderStep();
+
+    </script>
+</body>
+</html>
